@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#818cf8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kharcha">
+<title>Kharcha – Expense Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #16161e;
+    --card: #1e1e2e;
+    --border: #2a2a3e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --subtle: #475569;
+    --purple: #818cf8;
+    --blue: #60a5fa;
+    --green: #4ade80;
+    --pink: #f472b6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; margin: 0; overscroll-behavior: none; }
+  #app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--surface); display: flex; flex-direction: column; }
+
+  .kh-header { background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 22px 18px 16px; border-bottom: 1px solid var(--border); }
+  .kh-header h1 { font-size: 26px; font-weight: 800; margin: 0; color: var(--text); }
+  .kh-header small { color: var(--muted); font-size: 12px; }
+
+  .summary-cards { display: flex; gap: 10px; padding: 14px 12px; }
+  .s-card { flex: 1; background: var(--card); border-radius: 12px; padding: 12px 6px; text-align: center; }
+  .s-card .val { font-size: 14px; font-weight: 800; }
+  .s-card .lbl { font-size: 10px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: .5px; }
+  .s-card.day   { border-top: 3px solid var(--green); } .s-card.day   .val { color: var(--green); }
+  .s-card.week  { border-top: 3px solid var(--blue);  } .s-card.week  .val { color: var(--blue);  }
+  .s-card.month { border-top: 3px solid var(--pink);  } .s-card.month .val { color: var(--pink);  }
+
+  .kh-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .kh-tab { flex: 1; padding: 12px; background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: .2s; }
+  .kh-tab.active { color: var(--text); border-bottom: 2px solid var(--purple); }
+
+  .kh-panel { padding: 18px 16px; flex: 1; display: none; }
+  .kh-panel.active { display: block; }
+  .field-lbl { font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+
+  .mode-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .mode-btn { flex: 1; padding: 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: .2s; }
+  .mode-btn.active { border-color: var(--purple); color: var(--purple); background: #1e1e35; }
+
+  .kh-input { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-size: 16px; margin-bottom: 18px; outline: none; }
+  .kh-input:focus { border-color: var(--purple); }
+  .kh-input::placeholder { color: var(--muted); }
+
+  .add-btn { width: 100%; padding: 15px; border-radius: 12px; border: none; background: linear-gradient(135deg, #818cf8, #a78bfa); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 4px; transition: .3s; }
+  .add-btn.saved { background: linear-gradient(135deg, #4ade80, #22c55e); }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .f-btn { flex: 1; padding: 9px 4px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .f-btn.active { border-color: var(--blue); color: var(--blue); background: #1a2035; }
+  .filter-total { font-size: 14px; color: #94a3b8; text-align: right; margin-bottom: 14px; }
+
+  .date-hdr { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .date-hdr span:last-child { color: var(--blue); }
+  .entry { display: flex; justify-content: space-between; align-items: center; background: var(--card); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+  .entry-mode { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px; }
+  .entry-purpose { font-size: 15px; font-weight: 600; color: var(--text); }
+  .entry-time { font-size: 11px; color: var(--subtle); margin-top: 2px; }
+  .entry-amt { font-size: 16px; font-weight: 800; color: var(--green); }
+  .del-btn { background: none; border: none; color: var(--subtle); font-size: 14px; cursor: pointer; padding: 4px 6px; margin-top: 4px; }
+  .empty-msg { text-align: center; color: var(--muted); font-size: 14px; margin-top: 40px; }
+  .err-msg { color: #f87171; font-size: 13px; text-align: center; margin-bottom: 12px; }
+
+  /* Install banner */
+  #install-banner { display: none; position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: linear-gradient(135deg, #818cf8, #a78bfa); padding: 14px 18px; z-index: 999; border-top-left-radius: 16px; border-top-right-radius: 16px; }
+  #install-banner p { margin: 0 0 10px; color: #fff; font-size: 14px; font-weight: 600; }
+  #install-banner .btn-row { display: flex; gap: 10px; }
+  #install-banner .btn-install { flex: 1; padding: 10px; border-radius: 8px; border: none; background: #fff; color: #818cf8; font-weight: 700; font-size: 14px; cursor: pointer; }
+  #install-banner .btn-dismiss { flex: 1; padding: 10px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.5); background: transparent; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="kh-header">
+    <h1>💸 Kharcha</h1>
+    <small>Personal Expense Tracker</small>
+  </div>
+
+  <div class="summary-cards">
+    <div class="s-card day">
+      <div class="val" id="tot-day">₹0</div>
+      <div class="lbl">Today</div>
+    </div>
+    <div class="s-card week">
+      <div class="val" id="tot-week">₹0</div>
+      <div class="lbl">This Week</div>
+    </div>
+    <div class="s-card month">
+      <div class="val" id="tot-month">₹0</div>
+      <div class="lbl">This Month</div>
+    </div>
+  </div>
+
+  <div class="kh-tabs">
+    <button class="kh-tab active" onclick="switchTab('add')">➕ Add</button>
+    <button class="kh-tab" onclick="switchTab('history')">📋 History</button>
+  </div>
+
+  <div class="kh-panel active" id="panel-add">
+    <div class="field-lbl">Payment Mode</div>
+    <div class="mode-row">
+      <button class="mode-btn active" id="btn-cash" onclick="setMode('cash')">💵 Cash</button>
+      <button class="mode-btn" id="btn-online" onclick="setMode('online')">📱 Online</button>
+    </div>
+    <div class="field-lbl">Amount (₹)</div>
+    <input class="kh-input" id="inp-amount" type="number" inputmode="numeric" placeholder="0">
+    <div class="field-lbl">Purpose</div>
+    <input class="kh-input" id="inp-purpose" type="text" placeholder="e.g. Lunch, Auto, Groceries…">
+    <div class="err-msg" id="err-msg" style="display:none"></div>
+    <button class="add-btn" id="add-btn" onclick="addExpense()">Add Expense</button>
+  </div>
+
+  <div class="kh-panel" id="panel-history">
+    <div class="filter-row">
+      <button class="f-btn active" id="f-day"   onclick="setFilter('day')">Today</button>
+      <button class="f-btn"        id="f-week"  onclick="setFilter('week')">Week</button>
+      <button class="f-btn"        id="f-month" onclick="setFilter('month')">Month</button>
+    </div>
+    <div class="filter-total" id="filter-total">Total: <strong style="color:#f472b6">₹0</strong></div>
+    <div id="history-list"></div>
+  </div>
+
+</div>
+
+<!-- Install Banner -->
+<div id="install-banner">
+  <p>📲 Add Kharcha to your Home Screen!</p>
+  <div class="btn-row">
+    <button class="btn-install" onclick="installApp()">Install App</button>
+    <button class="btn-dismiss" onclick="dismissInstall()">Not Now</button>
+  </div>
+</div>
+
+<script>
+  // ── Service Worker ───────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // ── PWA Install prompt ───────────────────────────────────────
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show banner after 2 seconds
+    setTimeout(() => {
+      if (!localStorage.getItem('kharcha_installed')) {
+        document.getElementById('install-banner').style.display = 'block';
+      }
+    }, 2000);
+  });
+
+  function installApp() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(r => {
+        if (r.outcome === 'accepted') {
+          localStorage.setItem('kharcha_installed', '1');
+        }
+        deferredPrompt = null;
+        document.getElementById('install-banner').style.display = 'none';
+      });
+    }
+  }
+
+  function dismissInstall() {
+    document.getElementById('install-banner').style.display = 'none';
+  }
+
+  window.addEventListener('appinstalled', () => {
+    localStorage.setItem('kharcha_installed', '1');
+    document.getElementById('install-banner').style.display = 'none';
+  });
+
+  // ── App Logic ────────────────────────────────────────────────
+  const STORAGE_KEY = 'kharcha_v1';
+  let entries = [];
+  let selectedMode = 'cash';
+  let filterUnit = 'day';
+
+  function load() {
+    try { entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { entries = []; }
+  }
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+
+  function fmtINR(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+  function fmtDate(iso) { return new Date(iso).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }); }
+  function fmtTime(iso) { return new Date(iso).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); }
+
+  function startOf(unit) {
+    const d = new Date();
+    if (unit === 'day')   { d.setHours(0,0,0,0); }
+    if (unit === 'week')  { d.setDate(d.getDate() - d.getDay()); d.setHours(0,0,0,0); }
+    if (unit === 'month') { d.setDate(1); d.setHours(0,0,0,0); }
+    return d;
+  }
+  function sumRange(unit) {
+    const from = startOf(unit), now = new Date();
+    return entries.filter(e => { const t = new Date(e.dt); return t >= from && t <= now; })
+                  .reduce((a, e) => a + e.amount, 0);
+  }
+
+  function refreshCards() {
+    document.getElementById('tot-day').textContent   = fmtINR(sumRange('day'));
+    document.getElementById('tot-week').textContent  = fmtINR(sumRange('week'));
+    document.getElementById('tot-month').textContent = fmtINR(sumRange('month'));
+  }
+
+  function renderHistory() {
+    const from = startOf(filterUnit), now = new Date();
+    const filtered = entries.filter(e => { const t = new Date(e.dt); return t >= from && t <= now; });
+    const total = filtered.reduce((a, e) => a + e.amount, 0);
+    document.getElementById('filter-total').innerHTML = `Total: <strong style="color:#f472b6">${fmtINR(total)}</strong>`;
+
+    const groups = {};
+    filtered.forEach(e => {
+      const key = fmtDate(e.dt);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(e);
+    });
+
+    const list = document.getElementById('history-list');
+    if (!Object.keys(groups).length) {
+      list.innerHTML = '<div class="empty-msg">No expenses in this period</div>'; return;
+    }
+
+    let html = '';
+    for (const [date, items] of Object.entries(groups)) {
+      const daySum = items.reduce((a, e) => a + e.amount, 0);
+      html += `<div class="date-hdr"><span>${date}</span><span>${fmtINR(daySum)}</span></div>`;
+      items.forEach(e => {
+        html += `<div class="entry">
+          <div>
+            <div class="entry-mode">${e.mode === 'cash' ? '💵 Cash' : '📱 Online'}</div>
+            <div class="entry-purpose">${esc(e.purpose)}</div>
+            <div class="entry-time">${fmtTime(e.dt)}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="entry-amt">${fmtINR(e.amount)}</div>
+            <button class="del-btn" onclick="deleteEntry(${e.id})">✕</button>
+          </div>
+        </div>`;
+      });
+    }
+    list.innerHTML = html;
+  }
+
+  function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function refreshAll() { refreshCards(); renderHistory(); }
+
+  function setMode(m) {
+    selectedMode = m;
+    document.getElementById('btn-cash').classList.toggle('active', m === 'cash');
+    document.getElementById('btn-online').classList.toggle('active', m === 'online');
+  }
+
+  function addExpense() {
+    const amt = document.getElementById('inp-amount').value.trim();
+    const pur = document.getElementById('inp-purpose').value.trim();
+    const err = document.getElementById('err-msg');
+    if (!amt || isNaN(amt) || Number(amt) <= 0) { err.textContent = '⚠️ Enter a valid amount'; err.style.display = 'block'; return; }
+    if (!pur) { err.textContent = '⚠️ Enter a purpose'; err.style.display = 'block'; return; }
+    err.style.display = 'none';
+
+    entries.unshift({ id: Date.now(), mode: selectedMode, amount: Number(amt), purpose: pur, dt: new Date().toISOString() });
+    save(); refreshAll();
+    document.getElementById('inp-amount').value = '';
+    document.getElementById('inp-purpose').value = '';
+
+    const btn = document.getElementById('add-btn');
+    btn.textContent = '✅ Saved!'; btn.classList.add('saved');
+    setTimeout(() => { btn.textContent = 'Add Expense'; btn.classList.remove('saved'); }, 1500);
+  }
+
+  function deleteEntry(id) { entries = entries.filter(e => e.id !== id); save(); refreshAll(); }
+
+  function switchTab(t) {
+    document.querySelectorAll('.kh-tab').forEach((el, i) => el.classList.toggle('active', (i === 0) === (t === 'add')));
+    document.getElementById('panel-add').classList.toggle('active', t === 'add');
+    document.getElementById('panel-history').classList.toggle('active', t === 'history');
+    if (t === 'history') renderHistory();
+  }
+
+  function setFilter(u) {
+    filterUnit = u;
+    ['day','week','month'].forEach(x => document.getElementById('f-'+x).classList.toggle('active', x === u));
+    renderHistory();
+  }
+
+  document.getElementById('inp-purpose').addEventListener('keydown', e => { if (e.key === 'Enter') addExpense(); });
+  document.getElementById('inp-amount').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('inp-purpose').focus(); });
+
+  load(); refreshAll();
+</script>
+</body>
+</html>
